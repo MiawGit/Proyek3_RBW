@@ -10,9 +10,8 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         $accounts = [
-            ['name' => 'Rina Pelanggan', 'email' => 'customer@rbw.test', 'role' => User::CUSTOMER],
-            ['name' => 'Dedi Staff', 'email' => 'staff@rbw.test', 'role' => User::STAFF],
-            ['name' => 'Admin Rumah Batik', 'email' => 'admin@rbw.test', 'role' => User::ADMIN],
+            ['name' => 'Pembeli Tester', 'email' => 'user@rbw.test', 'role' => User::USER],
+            ['name' => 'Admin Tester', 'email' => 'admin@rbw.test', 'role' => User::ADMIN],
         ];
 
         foreach ($accounts as $account) {

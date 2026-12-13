@@ -10,8 +10,7 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
-    public const CUSTOMER = 'customer';
-    public const STAFF = 'staff';
+    public const USER = 'user';
     public const ADMIN = 'admin';
 
     protected $fillable = ['name', 'email', 'password', 'role'];
@@ -29,5 +28,16 @@ class User extends Authenticatable
     public function hasRole(string ...$roles): bool
     {
         return in_array($this->role, $roles, true);
+    }
+
+    // Hanya dua peran yang berlaku: user (pembeli) dan admin.
+    public function isAdmin(): bool
+    {
+        return $this->role === self::ADMIN;
+    }
+
+    public function isUser(): bool
+    {
+        return $this->role === self::USER;
     }
 }

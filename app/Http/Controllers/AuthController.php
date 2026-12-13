@@ -34,7 +34,7 @@ class AuthController extends Controller
         return view('auth.register');
     }
 
-    // Registrasi publik selalu membuat akun Customer.
+    // Registrasi publik selalu membuat akun dengan role user (pembeli).
     public function register(Request $request)
     {
         $data = $request->validate([
@@ -43,7 +43,7 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $user = User::create($data + ['role' => User::CUSTOMER]);
+        $user = User::create($data + ['role' => User::USER]);
 
         Auth::login($user);
         $request->session()->regenerate();

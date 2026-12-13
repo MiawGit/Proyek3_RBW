@@ -63,9 +63,8 @@ class RefSeeder extends Seeder
         ]);
 
         RefRole::insert([
-            ['id' => 1, 'nama' => 'Customer', 'keterangan' => 'Pelanggan: belanja, bayar, lihat pesanan sendiri'],
-            ['id' => 2, 'nama' => 'Staff', 'keterangan' => 'Kelola kesiapan produk, stok, proses pesanan'],
-            ['id' => 3, 'nama' => 'Admin', 'keterangan' => 'Semua akses termasuk paket, diskon, akun Staff, laporan'],
+            ['id' => 1, 'nama' => 'user', 'keterangan' => 'Pembeli: menambah barang ke keranjang dan membeli (tanpa akses admin)'],
+            ['id' => 2, 'nama' => 'admin', 'keterangan' => 'Kelola produk, stok, role pengguna, dan laporan penjualan'],
         ]);
 
         StatusPesanan::insert([
