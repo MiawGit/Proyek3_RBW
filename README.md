@@ -16,11 +16,12 @@ Repositori ini berisi **fondasi** aplikasi yang siap dikembangkan fitur-fiturnya
 ## Fitur Fondasi
 
 - Migration & model untuk seluruh data master: seri, jenis, motif, bahan, role, status pesanan, status kesiapan, tier diskon, dan produk.
-- Seeder data master **72 produk** (hasil scraping situs asli) + akun demo 3 role.
-- Autentikasi login/register dengan middleware role (`Customer`, `Staff`, `Admin`).
+- Seeder data master **72 produk** (hasil scraping situs asli) + akun demo 2 role.
+- Autentikasi login/register dengan middleware role (`user`, `admin`).
 - Halaman beranda (seri, kategori, produk terbaru).
 - Katalog produk dengan filter seri/kategori/motif/pencarian + pagination.
 - Halaman detail produk (harga, ukuran, bahan, ukuran badan).
+- Dashboard admin terpisah: ringkasan statistik, kelola produk (tambah/ubah/hapus + stok), kelola role pengguna, dan laporan penjualan.
 
 ## Kebutuhan Environment
 
@@ -46,7 +47,7 @@ Database default adalah **SQLite** (file `database/database.sqlite` dibuat otoma
 php artisan migrate:fresh --seed
 ```
 
-Data master yang dimuat: 6 seri, 12 kategori, 8 motif, 8 bahan, 3 role, 7 status pesanan, 4 status kesiapan, 3 tier diskon, dan **72 produk**.
+Data master yang dimuat: 6 seri, 12 kategori, 8 motif, 8 bahan, 2 role, 7 status pesanan, 4 status kesiapan, 3 tier diskon, **72 produk**, serta **40 contoh pesanan** (untuk laporan penjualan).
 
 ## Menjalankan Aplikasi
 
@@ -60,11 +61,10 @@ Buka http://127.0.0.1:8000
 
 Password semua akun: `password`
 
-| Role     | Email             |
-| -------- | ----------------- |
-| Customer | customer@rbw.test |
-| Staff    | staff@rbw.test    |
-| Admin    | admin@rbw.test    |
+| Role  | Email            |
+| ----- | ---------------- |
+| User  | user@rbw.test    |
+| Admin | admin@rbw.test   |
 
 ## Struktur Data Master
 
