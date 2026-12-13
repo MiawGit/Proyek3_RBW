@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             RefSeeder::class,
             ProdukSeeder::class,
             UserSeeder::class,
+            PesananSeeder::class,
         ]);
     }
 }
