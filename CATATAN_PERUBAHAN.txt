@@ -53,3 +53,24 @@ Riwayat commit sebelumnya pada branch Rafli (ringkasan)
 - f1ece24 Tambahkan controller admin dan routing role-based
 - cc21af4 Tambahkan tabel pesanan dan pesanan_item untuk laporan penjualan
 - 05d02f8 Sederhanakan role menjadi 2: user dan admin
+
+------------------------------------------------------------------
+BATCH: Arahkan admin ke dashboard setelah login
+------------------------------------------------------------------
+1) Setelah login, tujuan halaman dibedakan berdasarkan role
+   File: app/Http/Controllers/AuthController.php
+   - Admin  -> diarahkan ke dashboard admin (/admin)
+   - User   -> diarahkan ke beranda (/)
+   Penjelasan: sebelumnya semua yang login diarahkan ke beranda sehingga
+   dashboard admin terkesan "sama dengan user". Sekarang admin langsung
+   masuk ke dashboard yang berbeda dari guest/user.
+
+2) Tautan "Dashboard Admin" di header untuk akun admin
+   File: resources/views/layouts/app.blade.php
+   - Tombol "Dashboard Admin" tampil di header hanya saat login sebagai admin.
+   Penjelasan: memudahkan admin kembali ke dashboard dari halaman toko.
+
+3) Tambah test redirect login
+   File: tests/Feature/AdminTest.php
+   - test_admin_login_redirects_to_dashboard
+   - test_user_login_redirects_to_home

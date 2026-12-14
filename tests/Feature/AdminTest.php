@@ -40,6 +40,26 @@ class AdminTest extends TestCase
         $this->actingAs($this->buyer())->get('/admin')->assertForbidden();
     }
 
+    public function test_admin_login_redirects_to_dashboard(): void
+    {
+        $this->post('/login', [
+            'email' => 'admin@rbw.test',
+            'password' => 'password',
+        ])->assertRedirect(route('admin.dashboard'));
+
+        $this->assertAuthenticatedAs($this->admin());
+    }
+
+    public function test_user_login_redirects_to_home(): void
+    {
+        $this->post('/login', [
+            'email' => 'user@rbw.test',
+            'password' => 'password',
+        ])->assertRedirect(route('home'));
+
+        $this->assertAuthenticatedAs($this->buyer());
+    }
+
     public function test_admin_can_view_laporan_penjualan(): void
     {
         $this->actingAs($this->admin())->get('/admin/laporan')->assertOk()->assertSee('Laporan Penjualan');

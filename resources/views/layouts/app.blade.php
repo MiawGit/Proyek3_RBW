@@ -51,6 +51,9 @@
                 <div class="user-box">
                     <span class="who">{{ auth()->user()->name }}</span>
                     <span class="role-chip">{{ auth()->user()->role }}</span>
+                    @if(auth()->user()->isAdmin())
+                        <a class="btn btn-sm" href="{{ route('admin.dashboard') }}">Dashboard Admin</a>
+                    @endif
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button class="btn btn-outline btn-sm" type="submit">Keluar</button>
