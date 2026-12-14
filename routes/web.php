@@ -19,3 +19,4 @@ Route::middleware('auth')->group(function () {
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/produk', [KatalogController::class, 'index'])->name('produk.index');
 Route::get('/produk/{produk}', [KatalogController::class, 'show'])->name('produk.show');
+require __DIR__.'/toko.php';

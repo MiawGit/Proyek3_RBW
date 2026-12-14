@@ -9,31 +9,10 @@ class ProdukSeeder extends Seeder
 {
     public function run(): void
     {
-        $file = database_path('seeders/data/produk.json');
+        $data = json_decode(file_get_contents(__DIR__.'/data/produk.json'), true, flags: JSON_THROW_ON_ERROR);
 
-        if (! is_file($file)) {
-            $this->command?->warn('Data produk tidak ditemukan: '.$file);
-
-            return;
+        foreach ($data as $baris) {
+            Produk::firstOrCreate(['slug' => $baris['slug']], $baris);
         }
-
-        $rows = json_decode(file_get_contents($file), true);
-
-        if (! is_array($rows)) {
-            $this->command?->error('Format data produk tidak valid.');
-
-            return;
-        }
-
-        $now = now();
-        foreach ($rows as &$row) {
-            $row['created_at'] = $now;
-            $row['updated_at'] = $now;
-        }
-        unset($row);
-
-        Produk::insert($rows);
-
-        $this->command?->info('Produk tersimpan: '.count($rows));
     }
 }
