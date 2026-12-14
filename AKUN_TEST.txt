@@ -1,0 +1,27 @@
+AKUN TESTER — RUMAH BATIK WIJAYA (Proyek 3)
+
+Akun-akun di bawah ini otomatis dibuat di tabel `users` pada database saat
+menjalankan perintah seeder:
+
+    php artisan migrate:fresh --seed
+
+Kolom `role` pada tabel `users` dibatasi (constraint CHECK) hanya menerima dua
+nilai: 'user' dan 'admin'.
+
+--------------------------------------------------------------
+| Role  | Nama           | Email            | Password   |
+--------------------------------------------------------------
+| admin | Admin Tester   | admin@rbw.test   | password   |
+| user  | Pembeli Tester | user@rbw.test    | password   |
+--------------------------------------------------------------
+
+Keterangan role:
+- admin : kelola produk, stok, ubah role pengguna, lihat dashboard & laporan
+          penjualan (akses halaman /admin).
+- user  : pembeli/customer (melihat katalog, detail produk, menambah ke
+          keranjang, dan membeli — tanpa akses ke /admin).
+
+Catatan:
+- Password semua akun: password
+- Role 'user' setara dengan 'customer' (pembeli).
+- Untuk mengubah role akun lain, login sebagai admin lalu buka menu Pengguna.

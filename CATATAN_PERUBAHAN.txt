@@ -1,0 +1,55 @@
+CATATAN PERUBAHAN — RUMAH BATIK WIJAYA (Proyek 3)
+==================================================
+
+Catatan ini merangkum perubahan yang dilakukan pada branch `Rafli`.
+Setiap perubahan di-commit dengan pesan (note) yang menjelaskan apa yang diubah.
+
+------------------------------------------------------------------
+BATCH: Konfigurasi MySQL (XAMPP) + Constraint Role + Akun Tester
+------------------------------------------------------------------
+
+1) Database diubah dari SQLite ke MySQL (XAMPP)
+   File: .env dan .env.example
+   - DB_CONNECTION = mysql
+   - DB_HOST       = 127.0.0.1
+   - DB_PORT       = 3306
+   - DB_DATABASE   = proyek3_rbw
+   - DB_USERNAME   = root
+   - DB_PASSWORD   = (kosong, default XAMPP)
+   Penjelasan: aplikasi kini terhubung ke MySQL/MariaDB bawaan XAMPP.
+   File SQLite lama (database/database.sqlite) tidak lagi dipakai.
+
+2) Constraint pada kolom role di tabel users
+   File: database/migrations/2026_10_31_000001_add_role_to_users_table.php
+   - Ditambahkan CHECK constraint bernama `users_role_check`:
+         CHECK (role IN ('user', 'admin'))
+   - Hanya diterapkan pada MySQL/MariaDB (karena SQLite tidak mendukung
+     ALTER TABLE ... ADD CONSTRAINT untuk CHECK; dipakai pada saat test).
+   Penjelasan: memastikan akun hanya bisa ber-role 'user' atau 'admin',
+   sesuai aturan hanya ada 2 role (admin dan user/customer).
+
+3) Akun tester disimpan dalam file + otomatis masuk tabel users
+   File baru: AKUN_TEST.txt (berisi daftar akun tester)
+   File: database/seeders/UserSeeder.php (sudah ada, memastikan akun masuk DB)
+   Akun yang dibuat di tabel `users`:
+     - admin@rbw.test  (role: admin,  password: password)
+     - user@rbw.test   (role: user,   password: password)
+   Penjelasan: file TXT sebagai referensi akun; seeder memastikan kedua akun
+   tersebut benar-benar tersimpan di database.
+
+4) Data master saat admin menambah produk
+   File: app/Http/Controllers/Admin/ProdukController.php (sudah ada)
+   - Saat admin menyimpan produk baru lewat halaman /admin/produk/create,
+     data langsung disimpan ke tabel `produk` (dan tampil di katalog web).
+   Penjelasan: tidak ada lagi penyimpanan statis; semua produk master
+   tersimpan di database.
+
+------------------------------------------------------------------
+Riwayat commit sebelumnya pada branch Rafli (ringkasan)
+------------------------------------------------------------------
+- 69a4c05 Perbarui README: role user/admin, fitur admin, dan akun demo
+- f89a415 Tambahkan seeder pesanan dan test fitur admin
+- f5348df Tambahkan tampilan admin terpisah dengan CSS sendiri
+- f1ece24 Tambahkan controller admin dan routing role-based
+- cc21af4 Tambahkan tabel pesanan dan pesanan_item untuk laporan penjualan
+- 05d02f8 Sederhanakan role menjadi 2: user dan admin
