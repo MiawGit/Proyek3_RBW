@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -36,6 +37,14 @@ class Produk extends Model
         'status_kesiapan_id',
         'url_sumber',
         'catatan_data',
+        'populer',
+    ];
+
+    protected $casts = [
+        'harga' => 'integer',
+        'harga_maks' => 'integer',
+        'stok' => 'integer',
+        'populer' => 'boolean',
     ];
 
     public function getRouteKeyName(): string
@@ -71,5 +80,55 @@ class Produk extends Model
     public function statusKesiapan(): BelongsTo
     {
         return $this->belongsTo(StatusKesiapan::class, 'status_kesiapan_id');
+    }
+
+    public const STOK_LAMA = 'Stok Lama';
+
+    /** Anggota Paket Sale: stok lama dan bukan produk populer (BR-04). */
+    public function scopeSale(Builder $query): Builder
+    {
+        return $query->where('jenis_stok', self::STOK_LAMA)->where('populer', false);
+    }
+
+    public function scopeReguler(Builder $query): Builder
+    {
+        return $query->where(fn ($w) => $w->whereNull('jenis_stok')
+            ->orWhere('jenis_stok', '!=', self::STOK_LAMA)
+            ->orWhere('populer', true));
+    }
+
+    /** BR-01: hanya Siap Dijual dan ada stok, bila aturan sudah diaktifkan. */
+    public function scopeTampil(Builder $query): Builder
+    {
+        if (! config('mitra.hanya_siap_jual')) {
+            return $query;
+        }
+
+        return $query->where('stok', '>', 0)
+            ->whereHas('statusKesiapan', fn ($s) => $s->where('nama', 'Siap Dijual'));
+    }
+
+    public function getSaleAttribute(): bool
+    {
+        return $this->jenis_stok === self::STOK_LAMA && ! $this->populer;
+    }
+
+    public static function rupiah(int $nilai): string
+    {
+        return 'Rp'.number_format($nilai, 0, ',', '.');
+    }
+
+    /** Alamat foto produk bila berkasnya ada di public/images/produk. */
+    public function getGambarUrlAttribute(): ?string
+    {
+        foreach (['jpg', 'jpeg', 'png', 'webp'] as $ext) {
+            $path = "images/produk/{$this->slug}.{$ext}";
+
+            if (is_file(public_path($path))) {
+                return asset($path);
+            }
+        }
+
+        return null;
     }
 }

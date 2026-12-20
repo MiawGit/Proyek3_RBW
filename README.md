@@ -25,7 +25,7 @@ Repositori ini berisi **fondasi** aplikasi yang siap dikembangkan fitur-fiturnya
 
 ## Kebutuhan Environment
 
-- PHP 8.3+ (dikembangkan dengan PHP 8.5)
+- PHP 8.4.1+ (dependensi di `composer.lock` tidak bisa dipasang di PHP 8.3)
 - Composer
 - MySQL/MariaDB (XAMPP) atau SQLite (default)
 
@@ -56,6 +56,23 @@ php artisan serve
 ```
 
 Buka http://127.0.0.1:8000
+
+## Fitur Katalog
+
+- Mengikuti prototipe Kelompok 5. Paket Sale tampil **di atas** beranda dan katalog.
+- Paket Sale = `jenis_stok` "Stok Lama" dan bukan produk `populer` (BR-04).
+- Potongan bertingkat (`ref_tier_diskon`) hanya untuk item Paket Sale (BR-05, BR-06).
+- BR-01 (hanya Siap Dijual dan ada stok): set `KATALOG_HANYA_SIAP_JUAL=true` di `.env` setelah data toko terisi.
+- Simulasi paket hanya estimasi (1 pcs per produk). Modul transaksi harus menghitung ulang di server.
+- Data contoh seperti prototipe (bukan data asli): `php artisan db:seed --class=ContohPaketSeeder`
+- Unduh foto produk dari website mitra: `php artisan produk:unduh-gambar`
+- Nomor WhatsApp dan alamat website mitra: `config/mitra.php`
+
+## Menghubungkan dengan Website Mitra
+
+Di WordPress mitra: **Appearance > Menus > Custom Links**, taruh di bawah menu *Catalog*.
+Isi URL dengan alamat hosting aplikasi ini + `/produk` (bukan `127.0.0.1`).
+Tautan per seri juga bisa, mis. `/produk?seri=lawasan-blue`, atau `/paket-sale`.
 
 ## Akun Demo
 
