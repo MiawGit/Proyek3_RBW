@@ -23,12 +23,11 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            $user = Auth::user();
-            $tujuan = match (true) {
-                $user->hasRole(User::ADMIN) => route('admin.index'),
-                $user->hasRole(User::STAFF) => route('staff.index'),
-                default => route('produk.index'),
-            };
+            // Pemeriksaan role: hanya akun admin yang diarahkan ke dashboard admin.
+            // Customer (role user) tetap di katalog toko.
+            $tujuan = Auth::user()->isAdmin()
+                ? route('admin.index')
+                : route('produk.index');
 
             return redirect()->intended($tujuan);
         }
@@ -41,7 +40,7 @@ class AuthController extends Controller
         return view('auth.register');
     }
 
-    // Registrasi publik selalu membuat akun dengan role user (pembeli).
+    // Registrasi publik selalu membuat akun dengan role user (customer).
     public function register(Request $request)
     {
         $data = $request->validate([

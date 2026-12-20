@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Produk extends Model
 {
@@ -80,6 +81,11 @@ class Produk extends Model
     public function statusKesiapan(): BelongsTo
     {
         return $this->belongsTo(StatusKesiapan::class, 'status_kesiapan_id');
+    }
+
+    public function paketItems(): HasMany
+    {
+        return $this->hasMany(PaketItem::class, 'produk_id');
     }
 
     public const STOK_LAMA = 'Stok Lama';

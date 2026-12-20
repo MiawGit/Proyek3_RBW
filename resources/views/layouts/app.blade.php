@@ -50,12 +50,11 @@
                 Keranjang <b data-header-qty>{{ $navKeranjang['total_qty'] }}</b>
             </a>
             @auth
-                @if(auth()->user()->hasRole(\App\Models\User::ADMIN))
-                    <a href="{{ route('admin.index') }}">Admin</a>
-                @elseif(auth()->user()->hasRole(\App\Models\User::STAFF))
-                    <a href="{{ route('staff.index') }}">Staff</a>
+                @if(auth()->user()->isAdmin())
+                    <a href="{{ route('admin.index') }}">Dashboard Admin</a>
+                @else
+                    <a href="{{ route('pesanan.index') }}">Pesanan Saya</a>
                 @endif
-                <a href="{{ route('pesanan.index') }}">Pesanan Saya</a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button class="btn btn-sm" type="submit">Keluar</button>

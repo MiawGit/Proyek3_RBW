@@ -9,15 +9,17 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        $accounts = [
-            ['name' => 'Pembeli Tester', 'email' => 'user@rbw.test', 'role' => User::USER],
-            ['name' => 'Admin Tester', 'email' => 'admin@rbw.test', 'role' => User::ADMIN],
+        $akun = [
+            ['name' => 'Rina Pelanggan', 'email' => 'user@rbw.test', 'role' => User::USER],
+            ['name' => 'Budi Santoso', 'email' => 'budi@rbw.test', 'role' => User::USER],
+            ['name' => 'Sari Dewi', 'email' => 'sari@rbw.test', 'role' => User::USER],
+            ['name' => 'Admin Rumah Batik', 'email' => 'admin@rbw.test', 'role' => User::ADMIN],
         ];
 
-        foreach ($accounts as $account) {
+        foreach ($akun as $data) {
             User::updateOrCreate(
-                ['email' => $account['email']],
-                $account + ['password' => 'password'],
+                ['email' => $data['email']],
+                $data + ['password' => 'password'],
             );
         }
     }

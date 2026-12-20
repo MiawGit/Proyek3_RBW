@@ -1,8 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\ProdukController;
-use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\KatalogController;
 use App\Http\Controllers\KeranjangController;
@@ -29,39 +26,46 @@ Route::middleware('auth')->group(function () {
     Route::post('/pesanan/{pesanan}/terima', [PesananController::class, 'terima'])->name('pesanan.terima');
 });
 
-Route::middleware(['auth', 'role:staff,admin'])->prefix('staff')->name('staff.')->group(function () {
-    Route::get('/', [OperasionalController::class, 'ringkasan'])->name('index');
-    Route::get('/pesanan', [OperasionalController::class, 'pesananIndex'])->name('pesanan');
-    Route::post('/pesanan/{pesanan}/proses', [OperasionalController::class, 'prosesPesanan'])->name('pesanan.proses');
-    Route::post('/pesanan/{pesanan}/kirim', [OperasionalController::class, 'kirimPesanan'])->name('pesanan.kirim');
-    Route::get('/produk', [OperasionalController::class, 'produkIndex'])->name('produk');
-    Route::patch('/produk/{produk}', [OperasionalController::class, 'updateProduk'])->name('produk.update');
-    Route::get('/paket', [OperasionalController::class, 'paketIndex'])->name('paket');
-    Route::post('/paket', [OperasionalController::class, 'storePaket'])->name('paket.store');
-    Route::patch('/paket/{paket}', [OperasionalController::class, 'updatePaket'])->name('paket.update');
-    Route::delete('/paket/{paket}', [OperasionalController::class, 'destroyPaket'])->name('paket.destroy');
-    Route::post('/paket/{paket}/item', [OperasionalController::class, 'tambahItemPaket'])->name('paket.item.store');
-    Route::delete('/paket/{paket}/item/{item}', [OperasionalController::class, 'hapusItemPaket'])->name('paket.item.destroy');
-    Route::get('/akun', [OperasionalController::class, 'akunIndex'])->name('akun');
-    Route::post('/akun', [OperasionalController::class, 'buatAkun'])->name('akun.store');
-    Route::get('/laporan', [OperasionalController::class, 'laporanIndex'])->name('laporan');
-});
-
+// Dashboard admin: hanya dapat diakses akun dengan role admin.
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [OperasionalController::class, 'ringkasan'])->name('index');
+
+    // Produk & stok
     Route::get('/produk', [OperasionalController::class, 'produkIndex'])->name('produk');
+    Route::get('/produk/baru', [OperasionalController::class, 'produkCreate'])->name('produk.create');
+    Route::post('/produk', [OperasionalController::class, 'produkStore'])->name('produk.store');
+    Route::get('/produk/{produk}/ubah', [OperasionalController::class, 'produkEdit'])->name('produk.edit');
     Route::patch('/produk/{produk}', [OperasionalController::class, 'updateProduk'])->name('produk.update');
+    Route::delete('/produk/{produk}', [OperasionalController::class, 'produkDestroy'])->name('produk.destroy');
+
+    // Kategori (jenis) & koleksi (seri)
+    Route::get('/kategori', [OperasionalController::class, 'kategoriIndex'])->name('kategori');
+    Route::post('/kategori/jenis', [OperasionalController::class, 'jenisStore'])->name('jenis.store');
+    Route::delete('/kategori/jenis/{jenis}', [OperasionalController::class, 'jenisDestroy'])->name('jenis.destroy');
+    Route::post('/kategori/seri', [OperasionalController::class, 'seriStore'])->name('seri.store');
+    Route::delete('/kategori/seri/{seri}', [OperasionalController::class, 'seriDestroy'])->name('seri.destroy');
+
+    // Paket & diskon
     Route::get('/paket', [OperasionalController::class, 'paketIndex'])->name('paket');
     Route::post('/paket', [OperasionalController::class, 'storePaket'])->name('paket.store');
     Route::patch('/paket/{paket}', [OperasionalController::class, 'updatePaket'])->name('paket.update');
     Route::delete('/paket/{paket}', [OperasionalController::class, 'destroyPaket'])->name('paket.destroy');
     Route::post('/paket/{paket}/item', [OperasionalController::class, 'tambahItemPaket'])->name('paket.item.store');
     Route::delete('/paket/{paket}/item/{item}', [OperasionalController::class, 'hapusItemPaket'])->name('paket.item.destroy');
+
+    // Pesanan masuk / daftar pembelian
     Route::get('/pesanan', [OperasionalController::class, 'pesananIndex'])->name('pesanan');
+    Route::get('/pesanan/{pesanan}', [OperasionalController::class, 'pesananShow'])->name('pesanan.show');
     Route::post('/pesanan/{pesanan}/proses', [OperasionalController::class, 'prosesPesanan'])->name('pesanan.proses');
     Route::post('/pesanan/{pesanan}/kirim', [OperasionalController::class, 'kirimPesanan'])->name('pesanan.kirim');
+
+    // Akun pengguna (customer & admin)
     Route::get('/akun', [OperasionalController::class, 'akunIndex'])->name('akun');
     Route::post('/akun', [OperasionalController::class, 'buatAkun'])->name('akun.store');
+    Route::patch('/akun/{user}/role', [OperasionalController::class, 'updateRoleAkun'])->name('akun.role');
+    Route::delete('/akun/{user}', [OperasionalController::class, 'hapusAkun'])->name('akun.destroy');
+
+    // Laporan penjualan
     Route::get('/laporan', [OperasionalController::class, 'laporanIndex'])->name('laporan');
 });
 

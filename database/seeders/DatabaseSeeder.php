@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             ProdukSeeder::class,
             StokProdukSeeder::class,
             UserSeeder::class,
+            PaketSeeder::class,
             PesananSeeder::class,
         ]);
     }
