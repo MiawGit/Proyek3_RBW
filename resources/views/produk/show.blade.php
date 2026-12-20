@@ -40,6 +40,14 @@
                     @endif
                 </div>
 
+                <div style="margin: 6px 0 20px">
+                    @if($tokoProduk)
+                        <a class="btn" href="{{ route('toko.form', $tokoProduk) }}">Beli Sekarang</a>
+                    @else
+                        <a class="btn btn-outline" href="{{ route('toko.index') }}">Lihat Toko</a>
+                    @endif
+                </div>
+
                 <div class="spec">
                     <h3>Detail Produk</h3>
                     <table>

@@ -26,6 +26,7 @@
         <nav class="nav">
             <a class="nav-link {{ request()->routeIs('home') ? 'active' : '' }}" href="{{ route('home') }}">Beranda</a>
             <a class="nav-link {{ request()->routeIs('produk.*') ? 'active' : '' }}" href="{{ route('produk.index') }}">Katalog</a>
+            <a class="nav-link {{ request()->routeIs('toko.*') ? 'active' : '' }}" href="{{ route('toko.index') }}">Toko</a>
 
             <div class="dropdown">
                 <span class="nav-link">Seri</span>

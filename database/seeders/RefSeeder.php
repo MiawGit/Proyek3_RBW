@@ -10,13 +10,25 @@ use App\Models\Seri;
 use App\Models\StatusKesiapan;
 use App\Models\StatusPesanan;
 use App\Models\TierDiskon;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 
 class RefSeeder extends Seeder
 {
+    /**
+     * @param  class-string<Model>  $model
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    private function simpan(string $model, array $rows): void
+    {
+        foreach ($rows as $row) {
+            $model::updateOrCreate(['id' => $row['id']], $row);
+        }
+    }
+
     public function run(): void
     {
-        Seri::insert([
+        $this->simpan(Seri::class, [
             ['id' => 1, 'nama' => 'Black Series'],
             ['id' => 2, 'nama' => 'Classic'],
             ['id' => 3, 'nama' => 'Jumputan'],
@@ -25,7 +37,7 @@ class RefSeeder extends Seeder
             ['id' => 6, 'nama' => 'Pastel'],
         ]);
 
-        Jenis::insert([
+        $this->simpan(Jenis::class, [
             ['id' => 1, 'nama' => 'Blazer'],
             ['id' => 2, 'nama' => 'Blouse'],
             ['id' => 3, 'nama' => 'Kaftan'],
@@ -40,7 +52,7 @@ class RefSeeder extends Seeder
             ['id' => 12, 'nama' => 'Top'],
         ]);
 
-        Motif::insert([
+        $this->simpan(Motif::class, [
             ['id' => 1, 'nama' => 'Black Series'],
             ['id' => 2, 'nama' => 'Blue'],
             ['id' => 3, 'nama' => 'Indigo'],
@@ -51,7 +63,7 @@ class RefSeeder extends Seeder
             ['id' => 8, 'nama' => 'Pastel'],
         ]);
 
-        Bahan::insert([
+        $this->simpan(Bahan::class, [
             ['id' => 1, 'nama' => 'Bordir'],
             ['id' => 2, 'nama' => 'Brokat'],
             ['id' => 3, 'nama' => 'Chiffon'],
@@ -62,13 +74,13 @@ class RefSeeder extends Seeder
             ['id' => 8, 'nama' => 'Viscose'],
         ]);
 
-        RefRole::insert([
+        $this->simpan(RefRole::class, [
             ['id' => 1, 'nama' => 'Customer', 'keterangan' => 'Pelanggan: belanja, bayar, lihat pesanan sendiri'],
             ['id' => 2, 'nama' => 'Staff', 'keterangan' => 'Kelola kesiapan produk, stok, proses pesanan'],
             ['id' => 3, 'nama' => 'Admin', 'keterangan' => 'Semua akses termasuk paket, diskon, akun Staff, laporan'],
         ]);
 
-        StatusPesanan::insert([
+        $this->simpan(StatusPesanan::class, [
             ['id' => 1, 'nama' => 'Menunggu Pembayaran', 'urutan' => 1],
             ['id' => 2, 'nama' => 'Lunas', 'urutan' => 2],
             ['id' => 3, 'nama' => 'Diproses', 'urutan' => 3],
@@ -78,14 +90,14 @@ class RefSeeder extends Seeder
             ['id' => 7, 'nama' => 'Kedaluwarsa', 'urutan' => 9],
         ]);
 
-        StatusKesiapan::insert([
+        $this->simpan(StatusKesiapan::class, [
             ['id' => 1, 'nama' => 'Belum dicek'],
             ['id' => 2, 'nama' => 'Gudang'],
             ['id' => 3, 'nama' => 'Perlu cuci'],
             ['id' => 4, 'nama' => 'Siap Dijual'],
         ]);
 
-        TierDiskon::insert([
+        $this->simpan(TierDiskon::class, [
             ['id' => 1, 'min_item' => 2, 'persen_diskon' => 10],
             ['id' => 2, 'min_item' => 3, 'persen_diskon' => 15],
             ['id' => 3, 'min_item' => 4, 'persen_diskon' => 20],

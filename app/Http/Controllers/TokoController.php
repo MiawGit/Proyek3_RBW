@@ -62,15 +62,45 @@ class TokoController extends Controller
         });
 
         try {
-            $pesanan->update(['snap_token' => $this->midtrans->buatSnapToken($pesanan->load('item'))]);
+            $snap = $this->midtrans->buatTransaksi($pesanan->load('item'));
+            $pesanan->update([
+                'snap_token' => $snap['token'],
+                'snap_url' => $snap['redirect_url'],
+            ]);
         } catch (\Throwable $e) {
             report($e);
-            $pesanan->delete();
 
-            return back()->withErrors(['midtrans' => 'Gagal menghubungi Midtrans, coba lagi.'])->withInput();
+            return redirect()->route('toko.pesanan', $pesanan)
+                ->with('error', 'Pesanan sudah dibuat, tetapi koneksi ke Midtrans gagal. Silakan buat ulang pembayaran.');
         }
 
-        return redirect()->route('toko.pesanan', $pesanan);
+        return redirect()->route('toko.pesanan', $pesanan)
+            ->with('success', 'Pesanan berhasil dibuat. Silakan lanjutkan pembayaran.');
+    }
+
+    /** Buat token baru untuk pesanan yang masih menunggu (misalnya token lama kedaluwarsa). */
+    public function bayarUlang(TokoPesanan $pesanan)
+    {
+        if ($pesanan->status !== StatusPembayaran::MENUNGGU) {
+            return redirect()->route('toko.pesanan', $pesanan)
+                ->with('error', 'Pesanan ini sudah tidak menunggu pembayaran.');
+        }
+
+        try {
+            $snap = $this->midtrans->buatTransaksi($pesanan->load('item'));
+            $pesanan->update([
+                'snap_token' => $snap['token'],
+                'snap_url' => $snap['redirect_url'],
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('toko.pesanan', $pesanan)
+                ->with('error', 'Gagal menghubungi Midtrans. Coba lagi beberapa saat.');
+        }
+
+        return redirect()->route('toko.pesanan', $pesanan)
+            ->with('success', 'Pembayaran baru berhasil dibuat.');
     }
 
     public function pesanan(TokoPesanan $pesanan)
@@ -84,13 +114,24 @@ class TokoController extends Controller
         try {
             $data = $this->midtrans->cekStatus($pesanan);
 
-            if ($data && (int) round((float) $data['gross_amount']) === $pesanan->total) {
+            if ($data && (int) round((float) ($data['gross_amount'] ?? 0)) === $pesanan->total) {
                 $pesanan->terapkanStatus($data);
+                $pesanan->refresh();
             }
         } catch (\Throwable $e) {
             report($e);
+
+            return redirect()->route('toko.pesanan', $pesanan)
+                ->with('error', 'Status pembayaran belum bisa dicek. Silakan coba lagi.');
         }
 
-        return redirect()->route('toko.pesanan', $pesanan);
+        $pesan = match ($pesanan->status) {
+            StatusPembayaran::DIBAYAR => 'Pembayaran berhasil diterima.',
+            StatusPembayaran::GAGAL => 'Pembayaran gagal atau kedaluwarsa.',
+            StatusPembayaran::REFUND => 'Pembayaran telah dikembalikan.',
+            default => 'Status pembayaran masih menunggu. Selesaikan pembayaran lalu cek lagi.',
+        };
+
+        return redirect()->route('toko.pesanan', $pesanan)->with('success', $pesan);
     }
 }

@@ -6,6 +6,7 @@ use App\Models\Jenis;
 use App\Models\Motif;
 use App\Models\Produk;
 use App\Models\Seri;
+use App\Models\TokoProduk;
 use Illuminate\Http\Request;
 
 class KatalogController extends Controller
@@ -49,6 +50,9 @@ class KatalogController extends Controller
     {
         $produk->load(['seri', 'jenis', 'motif', 'bahanUtama', 'bahanKombinasi', 'statusKesiapan']);
 
-        return view('produk.show', ['produk' => $produk]);
+        return view('produk.show', [
+            'produk' => $produk,
+            'tokoProduk' => TokoProduk::where('slug', $produk->slug)->first(),
+        ]);
     }
 }

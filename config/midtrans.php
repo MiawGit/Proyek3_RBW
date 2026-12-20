@@ -3,7 +3,10 @@
 return [
     'server_key' => env('MIDTRANS_SERVER_KEY'),
     'client_key' => env('MIDTRANS_CLIENT_KEY'),
-    // Akun lama: nilainya sama dengan Server Key, jadi boleh dikosongkan.
-    'signature_key' => env('MIDTRANS_SIGNATURE_KEY') ?: env('MIDTRANS_SERVER_KEY'),
-    'is_production' => (bool) env('MIDTRANS_IS_PRODUCTION', false),
+
+    // Signature notifikasi Midtrans = SHA512(order_id + status_code + gross_amount + Server Key).
+    // Tidak perlu key terpisah untuk akun Midtrans saat ini.
+    'signature_key' => env('MIDTRANS_SERVER_KEY'),
+
+    'is_production' => filter_var(env('MIDTRANS_IS_PRODUCTION', false), FILTER_VALIDATE_BOOLEAN),
 ];

@@ -34,7 +34,7 @@ class TokoPesanan extends Model
         DB::transaction(function () use ($baru, $data) {
             $p = self::whereKey($this->id)->lockForUpdate()->first();
 
-            if (! StatusPembayaran::bolehPindah($p->status, $baru)) {
+            if (! $p || ! StatusPembayaran::bolehPindah($p->status, $baru)) {
                 return;
             }
 

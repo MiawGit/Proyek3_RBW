@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\TokoProduk;
+use App\Support\CaBundle;
 use App\Support\ProdukParser;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
@@ -60,8 +61,12 @@ class ScrapeBatik extends Command
     {
         sleep(1); // jangan membebani server toko
 
+        $opsi = array_merge(['timeout' => 30], CaBundle::httpOptions());
+
         try {
-            $respon = Http::withUserAgent('TugasKuliahPolban/1.0')->timeout(30)->get($url);
+            $respon = Http::withUserAgent('TugasKuliahPolban/1.0')
+                ->withOptions($opsi)
+                ->get($url);
         } catch (\Throwable $e) {
             $this->warn($e->getMessage());
 
