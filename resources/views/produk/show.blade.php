@@ -6,13 +6,18 @@
 <section class="section">
     <div class="container">
         <nav class="breadcrumb">
-            <a href="{{ route('home') }}">Beranda</a> /
-            <a href="{{ route('produk.index') }}">Katalog</a> /
+            <a href="{{ route('produk.index') }}">Catalog</a> /
             <span>{{ $produk->nama_model }}</span>
         </nav>
 
         <div class="detail">
-            <div class="ph">{{ $produk->nama_model }}</div>
+            <div class="ph">
+                @if($produk->gambar_url)
+                    <img src="{{ $produk->gambar_url }}" alt="{{ $produk->nama_lengkap }}">
+                @else
+                    {!! \App\Support\MotifArt::svg($produk->motif?->nama) !!}
+                @endif
+            </div>
 
             <div>
                 <div class="series">{{ $produk->seri->nama }}</div>
@@ -20,21 +25,35 @@
                 <p style="color:var(--muted);margin-top:6px">Kategori: {{ $produk->jenis->nama }}</p>
 
                 <div class="price">
+                    {{ \App\Models\Produk::rupiah($produk->harga) }}
                     @if($produk->harga_maks)
-                        Rp{{ number_format($produk->harga, 0, ',', '.') }} — Rp{{ number_format($produk->harga_maks, 0, ',', '.') }}
+                        — {{ \App\Models\Produk::rupiah($produk->harga_maks) }}
                         <span class="max">harga bervariasi</span>
-                    @else
-                        Rp{{ number_format($produk->harga, 0, ',', '.') }}
                     @endif
                 </div>
+
+                @if($produk->stok !== null && $produk->stok <= 0)
+                    <button type="button" class="btn" disabled>Stok Habis</button>
+                @else
+                    <form method="POST" action="{{ route('keranjang.tambah', $produk) }}" class="detail-cart-form" data-add-cart-form>
+                        @csrf
+                        <label class="qty-box">
+                            <span>Jumlah</span>
+                            <input type="number" name="qty" value="1" min="1" @if($produk->stok !== null) max="{{ $produk->stok }}" @endif>
+                        </label>
+                        <button type="submit" class="btn btn-solid">+ Tambah ke Keranjang</button>
+                        <a class="btn" href="{{ route('keranjang.index') }}">Checkout</a>
+                    </form>
+                @endif
 
                 <div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0">
                     @if($produk->ukuran)
                         <span class="badge pending">Ukuran {{ $produk->ukuran }}</span>
                     @endif
-                    <span class="badge {{ $produk->statusKesiapan && $produk->statusKesiapan->nama === 'Siap Dijual' ? 'ready' : 'pending' }}">
-                        {{ $produk->statusKesiapan?->nama ?? 'Belum dicek' }}
-                    </span>
+                    {{-- Status internal gudang tidak ditampilkan ke pembeli. --}}
+                    @if($produk->statusKesiapan?->nama === 'Siap Dijual')
+                        <span class="badge ready">Siap Dijual</span>
+                    @endif
                     @if($produk->stok)
                         <span class="badge ready">Stok {{ $produk->stok }}</span>
                     @endif
@@ -87,13 +106,21 @@
                     </table>
                 </div>
 
-                @if($produk->url_sumber)
-                    <p style="margin-top:18px;font-size:13px;color:var(--muted)">
-                        Sumber data: <a href="{{ $produk->url_sumber }}" target="_blank" rel="noopener" style="color:var(--gold-dark)">{{ $produk->url_sumber }}</a>
-                    </p>
-                @endif
             </div>
+        </div>
+
+        <div class="pelengkap">
+            @if($pelengkap->count())
+                <h2 class="sec">{{ $produk->sale ? 'Lengkapi paketmu' : 'Seri '.$produk->seri->nama }}</h2>
+                <div class="card-grid">
+                    @foreach($pelengkap as $p)
+                        @include('produk.partials.kartu', ['p' => $p])
+                    @endforeach
+                </div>
+            @endif
         </div>
     </div>
 </section>
+
+@include('produk.partials.tas')
 @endsection

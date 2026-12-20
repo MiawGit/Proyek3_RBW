@@ -23,7 +23,14 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            return redirect()->intended(route('home'));
+            $user = Auth::user();
+            $tujuan = match (true) {
+                $user->hasRole(User::ADMIN) => route('admin.index'),
+                $user->hasRole(User::STAFF) => route('staff.index'),
+                default => route('produk.index'),
+            };
+
+            return redirect()->intended($tujuan);
         }
 
         return back()->withErrors(['email' => 'Email atau password salah.'])->onlyInput('email');
@@ -48,7 +55,7 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('home')->with('success', 'Akun berhasil dibuat.');
+        return redirect()->route('produk.index')->with('success', 'Akun berhasil dibuat.');
     }
 
     public function logout(Request $request)
