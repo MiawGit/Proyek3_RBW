@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Pesanan extends Model
 {
@@ -26,6 +27,8 @@ class Pesanan extends Model
         'nominal_diskon',
         'total',
         'metode_pembayaran',
+        'snap_token',
+        'snap_url',
         'nomor_resi',
         'batas_bayar_at',
         'dibayar_at',
@@ -75,5 +78,68 @@ class Pesanan extends Model
                 $item->produk->increment('stok', $item->qty);
             }
         }
+    }
+
+    /**
+     * Terapkan status pembayaran dari Midtrans (webhook maupun cek status).
+     * Aman dipanggil berulang kali: hanya pesanan yang masih menunggu pembayaran
+     * yang diproses, sehingga stok tidak pernah dikembalikan dua kali.
+     */
+    public function terapkanStatusMidtrans(array $data): void
+    {
+        $transaksi = (string) ($data['transaction_status'] ?? '');
+        $fraud = isset($data['fraud_status']) ? (string) $data['fraud_status'] : null;
+        $paymentType = isset($data['payment_type']) ? (string) $data['payment_type'] : null;
+
+        DB::transaction(function () use ($transaksi, $fraud, $paymentType) {
+            $p = self::whereKey($this->id)->lockForUpdate()->first();
+
+            if (! $p || (int) $p->status_pesanan_id !== StatusPesanan::MENUNGGU_PEMBAYARAN) {
+                return;
+            }
+
+            $lunas = $transaksi === 'settlement'
+                || ($transaksi === 'capture' && ($fraud === null || $fraud === 'accept'));
+
+            if ($lunas) {
+                $p->update([
+                    'status_pesanan_id' => StatusPesanan::LUNAS,
+                    'metode_pembayaran' => self::labelMetode($paymentType) ?? $p->metode_pembayaran,
+                    'dibayar_at' => $p->dibayar_at ?? now(),
+                ]);
+
+                return;
+            }
+
+            if ($transaksi === 'expire') {
+                $p->update(['status_pesanan_id' => StatusPesanan::KEDALUWARSA]);
+                $p->kembalikanStok();
+
+                return;
+            }
+
+            if (in_array($transaksi, ['deny', 'cancel', 'failure', 'chargeback', 'partial_chargeback'], true)) {
+                $p->update(['status_pesanan_id' => StatusPesanan::DIBATALKAN]);
+                $p->kembalikanStok();
+            }
+        });
+
+        $this->refresh();
+    }
+
+    /** Samakan jenis pembayaran Midtrans dengan pilihan metode yang dipakai aplikasi. */
+    public static function labelMetode(?string $paymentType): ?string
+    {
+        if ($paymentType === null || $paymentType === '') {
+            return null;
+        }
+
+        return match (true) {
+            in_array($paymentType, ['qris', 'gopay', 'shopeepay', 'dana', 'ovo', 'linkaja'], true) => 'QRIS / E-Wallet',
+            in_array($paymentType, ['bank_transfer', 'echannel', 'permata', 'bca_va', 'bni_va', 'bri_va', 'cimb_va', 'mandiri_va'], true) => 'Virtual Account Bank',
+            $paymentType === 'credit_card' => 'Kartu Kredit / Debit',
+            in_array($paymentType, ['cstore', 'alfamart', 'indomaret'], true) => 'Gerai Retail',
+            default => $paymentType,
+        };
     }
 }

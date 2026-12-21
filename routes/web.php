@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\KatalogController;
 use App\Http\Controllers\KeranjangController;
+use App\Http\Controllers\MidtransNotifikasiController;
 use App\Http\Controllers\OperasionalController;
 use App\Http\Controllers\PesananController;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +22,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan.index');
     Route::get('/bayar/{pesanan}', [PesananController::class, 'bayar'])->name('pesanan.bayar');
     Route::post('/bayar/{pesanan}/konfirmasi', [PesananController::class, 'konfirmasiBayar'])->name('pesanan.konfirmasi');
+    Route::post('/bayar/{pesanan}/snap', [PesananController::class, 'buatUlangPembayaran'])
+        ->middleware('throttle:10,1')->name('pesanan.snap');
+    Route::get('/bayar/{pesanan}/selesai', [PesananController::class, 'selesaiBayar'])->name('pesanan.selesai');
     Route::post('/bayar/{pesanan}/kedaluwarsa', [PesananController::class, 'kedaluwarsa'])->name('pesanan.kedaluwarsa');
     Route::post('/pesanan/{pesanan}/batalkan', [PesananController::class, 'batalkan'])->name('pesanan.batalkan');
     Route::post('/pesanan/{pesanan}/terima', [PesananController::class, 'terima'])->name('pesanan.terima');
@@ -84,3 +88,6 @@ Route::prefix('keranjang')->name('keranjang.')->group(function () {
     Route::delete('/paket/hapus/{paket}', [KeranjangController::class, 'hapusPaket'])->name('paket.hapus');
     Route::delete('/kosongkan', [KeranjangController::class, 'kosongkan'])->name('kosongkan');
 });
+
+// Webhook notifikasi pembayaran Midtrans (tanpa CSRF, lihat bootstrap/app.php).
+Route::post('/midtrans/notifikasi', MidtransNotifikasiController::class)->name('midtrans.notifikasi');

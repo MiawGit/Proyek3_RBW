@@ -7,6 +7,7 @@ use App\Models\Pesanan;
 use App\Models\Produk;
 use App\Models\StatusPesanan;
 use App\Services\KeranjangService;
+use App\Services\MidtransService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -198,15 +199,104 @@ class PesananController extends Controller
             ->with('success', "Pesanan {$pesanan->nomor_pesanan} dibuat. Silakan selesaikan pembayaran.");
     }
 
-    public function bayar(Request $request, Pesanan $pesanan)
+    public function bayar(Request $request, Pesanan $pesanan, MidtransService $midtrans)
     {
         $this->pastikanPemilik($request, $pesanan);
         $pesanan->load(['items', 'status']);
 
+        $snapError = null;
+
+        if ($pesanan->status_pesanan_id === StatusPesanan::MENUNGGU_PEMBAYARAN && blank($pesanan->snap_token)) {
+            try {
+                $snap = $midtrans->buatTransaksi($pesanan);
+                $pesanan->update([
+                    'snap_token' => $snap['token'],
+                    'snap_url' => $snap['redirect_url'],
+                ]);
+            } catch (\Throwable $e) {
+                report($e);
+                $snapError = 'Gagal terhubung ke Midtrans. Silakan coba lagi atau muat ulang halaman.';
+            }
+        }
+
+        $clientKey = (string) config('midtrans.client_key');
+        $clientKeyValid = $clientKey !== '' && (config('midtrans.is_production')
+            ? str_starts_with($clientKey, 'Mid-client-')
+            : str_starts_with($clientKey, 'SB-Mid-client-'));
+
         return view('pesanan.bayar', [
             'pesanan' => $pesanan,
             'metodeList' => self::METODE_PEMBAYARAN,
+            'snapError' => $snapError,
+            'clientKeyValid' => $clientKeyValid,
         ]);
+    }
+
+    /** Buat token Snap baru bila token lama sudah tidak dipakai / pembayaran perlu diulang. */
+    public function buatUlangPembayaran(Request $request, Pesanan $pesanan, MidtransService $midtrans)
+    {
+        $this->pastikanPemilik($request, $pesanan);
+
+        if ($pesanan->status_pesanan_id !== StatusPesanan::MENUNGGU_PEMBAYARAN) {
+            return redirect()->route('pesanan.bayar', $pesanan)
+                ->with('error', 'Pesanan ini tidak lagi menunggu pembayaran.');
+        }
+
+        try {
+            $snap = $midtrans->buatTransaksi($pesanan->load('items'));
+            $pesanan->update([
+                'snap_token' => $snap['token'],
+                'snap_url' => $snap['redirect_url'],
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('pesanan.bayar', $pesanan)
+                ->with('error', 'Gagal memperbarui pembayaran Midtrans. Coba lagi beberapa saat.');
+        }
+
+        return redirect()->route('pesanan.bayar', $pesanan)
+            ->with('success', 'Pembayaran Midtrans berhasil diperbarui.');
+    }
+
+    /** Pembeli kembali dari Snap: status tidak diambil dari URL, tapi ditanyakan ke Midtrans. */
+    public function selesaiBayar(Request $request, Pesanan $pesanan, MidtransService $midtrans)
+    {
+        $this->pastikanPemilik($request, $pesanan);
+
+        if ($pesanan->status_pesanan_id === StatusPesanan::MENUNGGU_PEMBAYARAN) {
+            try {
+                $data = $midtrans->cekStatus($pesanan);
+
+                if ($data && (int) round((float) ($data['gross_amount'] ?? 0)) === (int) $pesanan->total) {
+                    $pesanan->terapkanStatusMidtrans($data);
+                    $pesanan->refresh();
+                }
+            } catch (\Throwable $e) {
+                report($e);
+
+                return redirect()->route('pesanan.bayar', $pesanan)
+                    ->with('error', 'Status pembayaran belum bisa dicek. Silakan coba lagi.');
+            }
+        }
+
+        if ($pesanan->status_pesanan_id === StatusPesanan::LUNAS) {
+            return redirect()->route('pesanan.index')
+                ->with('success', "Pembayaran pesanan {$pesanan->nomor_pesanan} berhasil diterima.");
+        }
+
+        if ($pesanan->status_pesanan_id === StatusPesanan::KEDALUWARSA) {
+            return redirect()->route('pesanan.bayar', $pesanan)
+                ->with('error', 'Pembayaran kedaluwarsa dan stok telah dikembalikan.');
+        }
+
+        if ($pesanan->status_pesanan_id === StatusPesanan::DIBATALKAN) {
+            return redirect()->route('pesanan.bayar', $pesanan)
+                ->with('error', 'Pembayaran gagal atau dibatalkan dan stok telah dikembalikan.');
+        }
+
+        return redirect()->route('pesanan.bayar', $pesanan)
+            ->with('error', 'Status pembayaran masih menunggu. Selesaikan pembayaran lalu cek lagi.');
     }
 
     public function konfirmasiBayar(Request $request, Pesanan $pesanan)

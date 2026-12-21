@@ -21,27 +21,41 @@
     @else
         <div class="checkout-layout">
             <div class="panel">
-                <h2 style="font-size:20px;margin-bottom:6px">Pilih Metode Pembayaran</h2>
+                <h2 style="font-size:20px;margin-bottom:6px">Pembayaran Midtrans</h2>
                 <p class="note" style="margin-bottom:16px">
-                    Simulasi pembayaran online (BR-07). Batas waktu pembayaran hingga
+                    Selesaikan pembayaran melalui Midtrans. Batas waktu pembayaran hingga
                     <strong>{{ $pesanan->batas_bayar_at?->format('d M Y H:i') }}</strong>.
                 </p>
 
-                <form method="POST" action="{{ route('pesanan.konfirmasi', $pesanan) }}">
-                    @csrf
-                    <div class="pay-methods">
-                        @foreach($metodeList as $i => $metode)
-                            <label class="pay-option">
-                                <input type="radio" name="metode_pembayaran" value="{{ $metode }}" {{ $i === 0 ? 'checked' : '' }}>
-                                <span>{{ $metode }}</span>
-                            </label>
-                        @endforeach
-                    </div>
+                @if(! empty($snapError))
+                    <p class="note" style="margin-bottom:12px;color:#b4453a">{{ $snapError }}</p>
+                @endif
 
-                    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
-                        <button type="submit" class="btn btn-solid">Bayar Sekarang (Simulasi Lunas)</button>
-                    </div>
-                </form>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+                    @if($pesanan->snap_token && $clientKeyValid)
+                        <button type="button" id="bayar-midtrans" class="btn btn-solid">Bayar Sekarang</button>
+                    @endif
+
+                    @if($pesanan->snap_url)
+                        <a class="btn {{ $pesanan->snap_token && $clientKeyValid ? '' : 'btn-solid' }}" href="{{ $pesanan->snap_url }}">
+                            Buka Halaman Pembayaran
+                        </a>
+                    @endif
+
+                    <a class="btn btn-light" href="{{ route('pesanan.selesai', $pesanan) }}">Cek Status</a>
+
+                    <form method="POST" action="{{ route('pesanan.snap', $pesanan) }}">
+                        @csrf
+                        <button type="submit" class="btn btn-light">Perbarui Pembayaran</button>
+                    </form>
+                </div>
+
+                @if($pesanan->snap_token && ! $clientKeyValid)
+                    <p class="note" style="margin-top:12px">
+                        Popup Snap membutuhkan Sandbox Client Key. Sementara ini gunakan tombol
+                        <strong>Buka Halaman Pembayaran</strong>.
+                    </p>
+                @endif
 
                 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
                     <form method="POST" action="{{ route('pesanan.kedaluwarsa', $pesanan) }}">
@@ -82,3 +96,23 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+    @if($pesanan->status_pesanan_id === \App\Models\StatusPesanan::MENUNGGU_PEMBAYARAN && $pesanan->snap_token && $clientKeyValid)
+        <script src="https://{{ config('midtrans.is_production') ? 'app.midtrans.com' : 'app.sandbox.midtrans.com' }}/snap/snap.js"
+                data-client-key="{{ config('midtrans.client_key') }}"></script>
+        <script>
+            const tombolBayar = document.getElementById('bayar-midtrans');
+            if (tombolBayar) {
+                tombolBayar.addEventListener('click', function () {
+                    const selesai = () => { window.location.href = @json(route('pesanan.selesai', $pesanan)); };
+                    snap.pay(@json($pesanan->snap_token), {
+                        onSuccess: selesai,
+                        onPending: selesai,
+                        onError: selesai,
+                    });
+                });
+            }
+        </script>
+    @endif
+@endpush
