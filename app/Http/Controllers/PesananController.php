@@ -202,7 +202,7 @@ class PesananController extends Controller
     public function bayar(Request $request, Pesanan $pesanan, MidtransService $midtrans)
     {
         $this->pastikanPemilik($request, $pesanan);
-        $pesanan->load(['items', 'status']);
+        $pesanan->load(['items', 'status', 'user']);
 
         $snapError = null;
 
@@ -281,7 +281,7 @@ class PesananController extends Controller
         }
 
         if ($pesanan->status_pesanan_id === StatusPesanan::LUNAS) {
-            return redirect()->route('pesanan.index')
+            return redirect()->route('pesanan.bayar', $pesanan)
                 ->with('success', "Pembayaran pesanan {$pesanan->nomor_pesanan} berhasil diterima.");
         }
 

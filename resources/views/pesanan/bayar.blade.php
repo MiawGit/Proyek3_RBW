@@ -3,41 +3,99 @@
 @section('title', 'Pembayaran '.$pesanan->nomor_pesanan)
 
 @section('content')
-<div class="gband"><h1>Pembayaran</h1></div>
+@php
+    $statusId = (int) $pesanan->status_pesanan_id;
+    $menunggu = $statusId === \App\Models\StatusPesanan::MENUNGGU_PEMBAYARAN;
+    $dibatalkan = in_array($statusId, [\App\Models\StatusPesanan::DIBATALKAN, \App\Models\StatusPesanan::KEDALUWARSA], true);
+    $labelStatus = $pesanan->status?->nama ?? ($menunggu ? 'Menunggu Pembayaran' : 'Status');
+@endphp
 
-<div class="container" style="padding: 20px 24px 60px;">
-    <nav class="breadcrumb">
-        <a href="{{ route('produk.index') }}">Catalog</a> /
-        <a href="{{ route('pesanan.index') }}">Pesanan Saya</a> /
-        <b>{{ $pesanan->nomor_pesanan }}</b>
-    </nav>
-
-    @if($pesanan->status_pesanan_id !== \App\Models\StatusPesanan::MENUNGGU_PEMBAYARAN)
-        <div class="panel">
-            <h2 style="font-size:22px;margin-bottom:8px">Pesanan {{ $pesanan->nomor_pesanan }}</h2>
-            <p style="margin-bottom:14px">Status saat ini: <span class="badge ready">{{ $pesanan->status?->nama }}</span></p>
-            <a class="btn btn-solid" href="{{ route('pesanan.index') }}">Lihat Pesanan Saya</a>
+<section class="toko-section">
+    <div class="container" style="max-width:820px">
+        <div class="section-head">
+            <span class="eyebrow">Detail Pesanan</span>
+            <h2>{{ $pesanan->nomor_pesanan }}</h2>
+            <div class="rule"></div>
         </div>
-    @else
-        <div class="checkout-layout">
-            <div class="panel">
-                <h2 style="font-size:20px;margin-bottom:6px">Pembayaran Midtrans</h2>
-                <p class="note" style="margin-bottom:16px">
-                    Selesaikan pembayaran melalui Midtrans. Batas waktu pembayaran hingga
-                    <strong>{{ $pesanan->batas_bayar_at?->format('d M Y H:i') }}</strong>.
-                </p>
 
-                @if(! empty($snapError))
-                    <p class="note" style="margin-bottom:12px;color:#b4453a">{{ $snapError }}</p>
+        <div class="auth-card order-card">
+            <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap">
+                <div>
+                    <p style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)">Status pembayaran</p>
+                    <p style="font-size:22px;font-weight:600;margin-top:4px">
+                        <span class="badge {{ $menunggu ? 'pending' : ($dibatalkan ? 'danger' : 'ready') }}">
+                            {{ $labelStatus }}
+                        </span>
+                    </p>
+                </div>
+                <div style="text-align:right">
+                    <p style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)">Total</p>
+                    <p style="font-size:24px;font-weight:600;color:var(--gold-dark)">{{ \App\Models\Produk::rupiah($pesanan->total) }}</p>
+                </div>
+            </div>
+
+            <div class="spec" style="margin-top:22px">
+                <h3>Rincian Produk</h3>
+                <table>
+                    @foreach($pesanan->items as $item)
+                        <tr>
+                            <td>
+                                {{ $item->nama_produk }}
+                                @if($item->is_paket_sale)
+                                    <span class="note">(Paket{{ $item->nama_paket ? ' '.$item->nama_paket : '' }})</span>
+                                @endif
+                            </td>
+                            <td style="text-align:right">
+                                {{ $item->qty }} &times; {{ \App\Models\Produk::rupiah($item->harga_satuan) }}
+                                = <strong>{{ \App\Models\Produk::rupiah($item->subtotal) }}</strong>
+                            </td>
+                        </tr>
+                    @endforeach
+                </table>
+            </div>
+
+            @if($pesanan->nominal_diskon > 0)
+                <div class="sum-row disc" style="margin-top:12px">
+                    <span>Potongan Paket ({{ $pesanan->persen_diskon }}%)</span>
+                    <span>&minus; {{ \App\Models\Produk::rupiah($pesanan->nominal_diskon) }}</span>
+                </div>
+            @endif
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 24px;margin-top:18px;font-size:14px">
+                <div><span style="color:var(--muted)">Nama penerima</span><br><strong>{{ $pesanan->nama_penerima }}</strong></div>
+                <div><span style="color:var(--muted)">Email</span><br><strong>{{ $pesanan->user?->email ?? '-' }}</strong></div>
+                <div><span style="color:var(--muted)">No. HP</span><br><strong>{{ $pesanan->no_telepon }}</strong></div>
+                <div><span style="color:var(--muted)">Metode bayar</span><br><strong>{{ $pesanan->metode_pembayaran ?: '-' }}</strong></div>
+                <div style="grid-column:1 / -1"><span style="color:var(--muted)">Alamat pengiriman</span><br><strong>{{ $pesanan->alamat }}, {{ $pesanan->kota }} {{ $pesanan->kode_pos }}</strong></div>
+                @if($pesanan->catatan)
+                    <div style="grid-column:1 / -1"><span style="color:var(--muted)">Catatan</span><br><strong>{{ $pesanan->catatan }}</strong></div>
                 @endif
+                @if($pesanan->dibayar_at)
+                    <div><span style="color:var(--muted)">Dibayar pada</span><br><strong>{{ $pesanan->dibayar_at->format('d M Y H:i') }}</strong></div>
+                @endif
+                @if($pesanan->nomor_resi)
+                    <div><span style="color:var(--muted)">Nomor resi</span><br><strong>{{ $pesanan->nomor_resi }}</strong></div>
+                @endif
+            </div>
+
+            @if($menunggu)
+                @if(! empty($snapError))
+                    <div class="alert alert-danger" style="margin-top:20px">{{ $snapError }}</div>
+                @endif
+
+                <p class="note" style="margin-top:20px">
+                    Batas waktu pembayaran hingga
+                    <strong>{{ $pesanan->batas_bayar_at?->format('d M Y H:i') }}</strong>.
+                    Pembayaran diproses aman oleh Midtrans.
+                </p>
 
                 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
                     @if($pesanan->snap_token && $clientKeyValid)
-                        <button type="button" id="bayar-midtrans" class="btn btn-solid">Bayar Sekarang</button>
+                        <button id="bayar" class="btn btn-solid" type="button">Bayar Sekarang</button>
                     @endif
 
                     @if($pesanan->snap_url)
-                        <a class="btn {{ $pesanan->snap_token && $clientKeyValid ? '' : 'btn-solid' }}" href="{{ $pesanan->snap_url }}">
+                        <a class="btn {{ $pesanan->snap_token && $clientKeyValid ? 'btn-light' : 'btn-solid' }}" href="{{ $pesanan->snap_url }}">
                             Buka Halaman Pembayaran
                         </a>
                     @endif
@@ -46,7 +104,7 @@
 
                     <form method="POST" action="{{ route('pesanan.snap', $pesanan) }}">
                         @csrf
-                        <button type="submit" class="btn btn-light">Perbarui Pembayaran</button>
+                        <button class="btn btn-light" type="submit">Perbarui Pembayaran</button>
                     </form>
                 </div>
 
@@ -57,7 +115,7 @@
                     </p>
                 @endif
 
-                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
                     <form method="POST" action="{{ route('pesanan.kedaluwarsa', $pesanan) }}">
                         @csrf
                         <button type="submit" class="btn btn-danger btn-sm">Simulasikan Batas Waktu Terlewati</button>
@@ -67,42 +125,37 @@
                         <button type="submit" class="btn btn-light btn-sm">Batalkan Pesanan</button>
                     </form>
                 </div>
+            @elseif($statusId === \App\Models\StatusPesanan::LUNAS)
+                <div class="alert alert-success" style="margin-top:22px">
+                    Pembayaran sudah diterima. Pesanan akan segera diproses.
+                </div>
+            @elseif(in_array($statusId, [\App\Models\StatusPesanan::DIPROSES, \App\Models\StatusPesanan::DIKIRIM, \App\Models\StatusPesanan::SELESAI], true))
+                <div class="alert alert-success" style="margin-top:22px">
+                    Pembayaran sudah diterima. Status pesanan saat ini: {{ $labelStatus }}.
+                </div>
+            @else
+                <div class="alert alert-danger" style="margin-top:22px">
+                    Pesanan ini {{ strtolower($labelStatus) }}. Stok produk telah dikembalikan.
+                </div>
+            @endif
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
+                <a class="btn btn-outline btn-sm" href="{{ route('pesanan.index') }}">&larr; Kembali ke Pesanan Saya</a>
+                @if(! $menunggu)
+                    <a class="btn btn-light btn-sm" href="{{ route('produk.index') }}">Belanja Katalog</a>
+                @endif
             </div>
-
-            <aside class="panel">
-                <h2 style="font-size:20px;margin-bottom:14px">Ringkasan {{ $pesanan->nomor_pesanan }}</h2>
-                @foreach($pesanan->items as $item)
-                    <div class="sum-row">
-                        <span>{{ $item->nama_produk }} ×{{ $item->qty }}</span>
-                        <span>{{ \App\Models\Produk::rupiah($item->subtotal) }}</span>
-                    </div>
-                @endforeach
-                <div class="sum-row disc" style="margin-top:8px">
-                    <span>Potongan Paket ({{ $pesanan->persen_diskon }}%)</span>
-                    <span>− {{ \App\Models\Produk::rupiah($pesanan->nominal_diskon) }}</span>
-                </div>
-                <div class="sum-row tot">
-                    <span>Total Bayar</span>
-                    <span>{{ \App\Models\Produk::rupiah($pesanan->total) }}</span>
-                </div>
-
-                <div class="note" style="margin-top:14px">
-                    <strong>Dikirim ke:</strong><br>
-                    {{ $pesanan->nama_penerima }} ({{ $pesanan->no_telepon }})<br>
-                    {{ $pesanan->alamat }}, {{ $pesanan->kota }} {{ $pesanan->kode_pos }}
-                </div>
-            </aside>
         </div>
-    @endif
-</div>
+    </div>
+</section>
 @endsection
 
 @push('scripts')
-    @if($pesanan->status_pesanan_id === \App\Models\StatusPesanan::MENUNGGU_PEMBAYARAN && $pesanan->snap_token && $clientKeyValid)
+    @if($menunggu && $pesanan->snap_token && $clientKeyValid)
         <script src="https://{{ config('midtrans.is_production') ? 'app.midtrans.com' : 'app.sandbox.midtrans.com' }}/snap/snap.js"
                 data-client-key="{{ config('midtrans.client_key') }}"></script>
         <script>
-            const tombolBayar = document.getElementById('bayar-midtrans');
+            const tombolBayar = document.getElementById('bayar');
             if (tombolBayar) {
                 tombolBayar.addEventListener('click', function () {
                     const selesai = () => { window.location.href = @json(route('pesanan.selesai', $pesanan)); };

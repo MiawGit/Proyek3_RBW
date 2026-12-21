@@ -212,9 +212,16 @@ class MidtransTest extends TestCase
 
         $this->actingAs($this->customer())
             ->get(route('pesanan.selesai', $pesanan))
-            ->assertRedirect(route('pesanan.index'));
+            ->assertRedirect(route('pesanan.bayar', $pesanan));
 
         $this->assertSame(StatusPesanan::LUNAS, $pesanan->fresh()->status_pesanan_id);
         $this->assertNotNull($pesanan->fresh()->dibayar_at);
+
+        // Setelah lunas, halaman pembayaran berubah menampilkan status lunas.
+        $this->actingAs($this->customer())
+            ->get(route('pesanan.bayar', $pesanan))
+            ->assertOk()
+            ->assertSee('Pembayaran sudah diterima')
+            ->assertDontSee('Bayar Sekarang');
     }
 }
